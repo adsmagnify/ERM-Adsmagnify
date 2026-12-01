@@ -90,7 +90,13 @@ export type LeaveAttendanceDay = {
   work_date: string;
   status: string | null;
   status_reason?: string | null;
+  /** True = this day is not charged against leave. */
+  exclude_from_leave?: boolean | null;
 };
+
+function chargedHalfDay(row: LeaveAttendanceDay) {
+  return row.status === "Half day" && !row.exclude_from_leave;
+}
 
 export type LeaveUsageEntry = {
   id: string;
@@ -110,7 +116,7 @@ export function countHalfDayLeave(
   const prefix = `${year}-`;
   return (
     attendance.filter(
-      (row) => row.status === "Half day" && row.work_date.startsWith(prefix)
+      (row) => chargedHalfDay(row) && row.work_date.startsWith(prefix)
     ).length * 0.5
   );
 }
@@ -144,7 +150,7 @@ export function leaveUsageEntries(
   }
 
   for (const row of attendance) {
-    if (row.status !== "Half day") continue;
+    if (!chargedHalfDay(row)) continue;
     if (row.work_date < yearStart || row.work_date > yearEnd) continue;
     entries.push({
       id: `half-${row.work_date}`,

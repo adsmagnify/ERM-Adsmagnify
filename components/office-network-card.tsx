@@ -68,8 +68,9 @@ export function OfficeNetworkCard({
       <h2 className="font-heading text-xl font-medium">Office IP</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         Clock in needs GPS at Churchgate and the office Wi‑Fi / ethernet IP.
-        Mobile data will not work. If the ISP changes the office IP, save the
-        new network here while connected to office Wi‑Fi.
+        Mobile data will not work. The office beacon PC updates this list by
+        itself when the ISP changes the IP. If the beacon is off, save the new
+        network here while connected to office Wi‑Fi.
       </p>
       {office ? (
         <p className="mt-4 text-sm leading-relaxed text-foreground">

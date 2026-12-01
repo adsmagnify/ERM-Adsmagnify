@@ -389,7 +389,7 @@ async function loadEmployeeDayReports(workDate: string) {
       admin
         .from("profiles")
         .select(
-          "id, full_name, email, role, created_at, clock_in_by, clock_out_after, wednesday_clock_in_by"
+          "id, full_name, email, role, created_at, clock_in_by, clock_out_after, wednesday_clock_in_by, weekday_clock_in_by"
         )
         .eq("role", "employee")
         .order("full_name", { ascending: true }),

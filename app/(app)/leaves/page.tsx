@@ -24,7 +24,7 @@ export default async function LeavesPage() {
       .order("from_date", { ascending: false }),
     supabase
       .from("attendance")
-      .select("work_date, status, status_reason")
+      .select("work_date, status, status_reason, exclude_from_leave")
       .eq("user_id", user.id),
   ]);
 

@@ -89,10 +89,87 @@ export function isPublicIp(ip: string | null | undefined) {
   return true;
 }
 
+function parseIpv4(ip: string): number[] | null {
+  const parts = ip.split(".");
+  if (parts.length !== 4) return null;
+  const bytes = parts.map((part) => (/^\d{1,3}$/.test(part) ? Number(part) : NaN));
+  if (bytes.some((byte) => !Number.isInteger(byte) || byte > 255)) return null;
+  return bytes;
+}
+
+function parseIpv6(ip: string): number[] | null {
+  let value = ip.toLowerCase().split("%")[0];
+
+  // Embedded IPv4 tail, e.g. 64:ff9b::1.2.3.4
+  const lastColon = value.lastIndexOf(":");
+  const tail = value.slice(lastColon + 1);
+  if (tail.includes(".")) {
+    const v4 = parseIpv4(tail);
+    if (!v4) return null;
+    const hi = ((v4[0] << 8) | v4[1]).toString(16);
+    const lo = ((v4[2] << 8) | v4[3]).toString(16);
+    value = `${value.slice(0, lastColon + 1)}${hi}:${lo}`;
+  }
+
+  const halves = value.split("::");
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(":") : [];
+  const rest = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const missing = 8 - head.length - rest.length;
+  if (halves.length === 1 ? head.length !== 8 : missing < 1) return null;
+
+  const groups = [...head, ...Array<string>(halves.length === 2 ? missing : 0).fill("0"), ...rest];
+  const bytes: number[] = [];
+  for (const group of groups) {
+    if (!/^[0-9a-f]{1,4}$/.test(group)) return null;
+    const word = parseInt(group, 16);
+    bytes.push(word >> 8, word & 0xff);
+  }
+  return bytes;
+}
+
+/** 4 bytes for IPv4, 16 bytes for IPv6, null if it is not an IP. */
+function ipBytes(ip: string | null | undefined): number[] | null {
+  const value = normalizeIp(ip);
+  if (!value) return null;
+  return value.includes(":") ? parseIpv6(value) : parseIpv4(value);
+}
+
+function samePrefix(a: number[], b: number[], bits: number) {
+  if (a.length !== b.length) return false;
+  let remaining = Math.max(0, Math.min(bits, a.length * 8));
+  for (let i = 0; remaining > 0; i++) {
+    const take = Math.min(8, remaining);
+    const mask = (0xff << (8 - take)) & 0xff;
+    if ((a[i] & mask) !== (b[i] & mask)) return false;
+    remaining -= take;
+  }
+  return true;
+}
+
+export function ipInCidr(ip: string, cidr: string) {
+  const [base, length] = cidr.split("/");
+  const a = ipBytes(ip);
+  const b = parseIpv4(base) ?? parseIpv6(base);
+  if (!a || !b || a.length !== b.length) return false;
+  const bits = length === undefined ? a.length * 8 : Number(length);
+  return Number.isInteger(bits) && samePrefix(a, b, bits);
+}
+
+// Every device on one office LAN shares the same IPv6 /64, but each phone
+// gets its own address inside it and rotates it (privacy addresses). So for
+// IPv6 we match the network, not the exact address. IPv4 stays exact: the
+// whole office sits behind the router's one public address.
+const IPV6_NETWORK_BITS = 64;
+
 export function ipMatches(ip: string, allowed: string[]) {
-  const normalized = normalizeIp(ip);
-  if (!normalized) return false;
-  return allowed.some((item) => normalizeIp(item) === normalized);
+  const bytes = ipBytes(ip);
+  if (!bytes) return false;
+  const bits = bytes.length === 16 ? IPV6_NETWORK_BITS : 32;
+  return allowed.some((item) => {
+    const other = ipBytes(item);
+    return Boolean(other) && samePrefix(bytes, other as number[], bits);
+  });
 }
 
 export function officeIps(office: Pick<OfficeSettings, "static_ip" | "allowed_ips">) {

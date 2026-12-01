@@ -78,6 +78,27 @@ on conflict (id) do nothing;
 
 `status_reason` is stored on finished days so the Full/Half reason is not recomputed on the client.
 
+## Office network (clock in only from the office)
+
+Clock in / out needs **both** GPS at Churchgate **and** the office's public IP. The browser can report any GPS location it likes, so the IP is the real check. Mobile data never passes.
+
+Most broadband plans give the office router a **dynamic** public IP. It changes whenever the router restarts or reconnects, and then nobody can clock in until the new IP is saved. Two ways to deal with that:
+
+1. **Static IP from the ISP (best).** Ask the provider for a static/fixed public IP add-on (usually a business plan). Type it once under **People → Office IP → Static office IP**. It never changes.
+2. **Office beacon (free, automatic).** An always-on office PC tells the ERM the current IP every 2 minutes, so a new IP is picked up within about 2 minutes of a router restart.
+   1. On that PC (connected to office Wi-Fi or ethernet), open PowerShell **as administrator** in this repo and run:
+      ```powershell
+      powershell -ExecutionPolicy Bypass -File .\scripts\install-office-beacon.ps1 -SiteUrl https://YOUR_DOMAIN
+      ```
+   2. Copy the secret it prints into Vercel as `OFFICE_BEACON_SECRET`, then redeploy.
+   3. Set the PC to never sleep. Its log is at `C:\ProgramData\AdsmagnifyBeacon\beacon.log`.
+
+   Remove it with `install-office-beacon.ps1 -Uninstall`.
+
+For IPv6 the check matches the office network (`/64`), not each phone's own address, because phones rotate their IPv6 address.
+
+If one person still can't clock in on office Wi-Fi, their phone is probably sending traffic around the Wi-Fi. Turn off **Wi-Fi Assist** (iPhone: Settings → Cellular), **Switch to mobile data / Adaptive Wi-Fi** (Android), **iCloud Private Relay** and **Limit IP Address Tracking** for the office Wi-Fi (iPhone), and any VPN. The error message shows the IP the server saw, so an admin can compare it with the saved list.
+
 ## Run locally
 
 ```bash

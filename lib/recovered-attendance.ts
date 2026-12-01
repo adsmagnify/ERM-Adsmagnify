@@ -7,7 +7,13 @@ function istInstant(workDate: string, time: string) {
 
 export type RecoveredAttendance = Pick<
   Attendance,
-  "user_id" | "work_date" | "clock_in" | "clock_out" | "status" | "status_reason"
+  | "user_id"
+  | "work_date"
+  | "clock_in"
+  | "clock_out"
+  | "status"
+  | "status_reason"
+  | "exclude_from_leave"
 >;
 
 const SUMATI_ID = "8bb0e383-47b5-450e-92bd-927e18433a53";
@@ -20,6 +26,7 @@ const sumatiProfile: Profile = {
   clock_in_by: "11:00:00",
   clock_out_after: "16:00:00",
   wednesday_clock_in_by: null,
+  weekday_clock_in_by: null,
   remote_ok: false,
   casual_total: 0,
   sick_total: 0,

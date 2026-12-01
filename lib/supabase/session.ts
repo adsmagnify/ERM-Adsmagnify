@@ -42,7 +42,8 @@ export async function updateSession(request: NextRequest) {
     path.startsWith("/login") ||
     path.startsWith("/forgot-password") ||
     path.startsWith("/auth") ||
-    path.startsWith("/api/cron");
+    path.startsWith("/api/cron") ||
+    path === "/api/office/beacon";
 
   if (!user && !isAuthRoute) {
     const url = request.nextUrl.clone();

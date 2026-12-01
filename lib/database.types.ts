@@ -20,6 +20,8 @@ export type Profile = {
   clock_in_by: string;
   clock_out_after: string;
   wednesday_clock_in_by: string | null;
+  /** Clock-in overrides keyed by day of week ("0" = Sunday … "6" = Saturday). */
+  weekday_clock_in_by: Record<string, string> | null;
   remote_ok: boolean;
   casual_total: number;
   sick_total: number;
@@ -37,6 +39,8 @@ export type Attendance = {
   status_reason: StatusReason | null;
   status_overridden: boolean;
   auto_clocked_out?: boolean;
+  /** True = not charged against leave (e.g. a half day waived from CL). */
+  exclude_from_leave?: boolean;
   created_at: string;
   clock_in_lat: number | null;
   clock_in_lng: number | null;
@@ -114,6 +118,7 @@ export type Database = {
           clock_in_by?: string;
           clock_out_after?: string;
           wednesday_clock_in_by?: string | null;
+          weekday_clock_in_by?: Record<string, string> | null;
           remote_ok?: boolean;
           casual_total?: number;
           sick_total?: number;
@@ -127,6 +132,7 @@ export type Database = {
           clock_in_by?: string;
           clock_out_after?: string;
           wednesday_clock_in_by?: string | null;
+          weekday_clock_in_by?: Record<string, string> | null;
           remote_ok?: boolean;
           casual_total?: number;
           sick_total?: number;

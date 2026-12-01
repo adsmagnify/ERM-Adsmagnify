@@ -53,7 +53,7 @@ export async function submitDelayNotice(
     supabase
       .from("profiles")
       .select(
-        "full_name, email, role, clock_in_by, clock_out_after, wednesday_clock_in_by"
+        "full_name, email, role, clock_in_by, clock_out_after, wednesday_clock_in_by, weekday_clock_in_by"
       )
       .eq("id", userId)
       .maybeSingle(),

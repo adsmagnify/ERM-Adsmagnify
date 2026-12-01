@@ -81,7 +81,13 @@ const fonts: Record<Exclude<ExportStatus, "">, string> = {
 
 type ExportAttendance = Pick<
   Attendance,
-  "user_id" | "work_date" | "clock_in" | "clock_out" | "status" | "status_reason"
+  | "user_id"
+  | "work_date"
+  | "clock_in"
+  | "clock_out"
+  | "status"
+  | "status_reason"
+  | "exclude_from_leave"
 >;
 
 export function buildAttendanceExportRows(

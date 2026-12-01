@@ -22,6 +22,7 @@ export function AdminLeaves({
     work_date: string;
     status: string | null;
     status_reason?: string | null;
+    exclude_from_leave?: boolean | null;
   }[];
 }) {
   const year = leaveYear();

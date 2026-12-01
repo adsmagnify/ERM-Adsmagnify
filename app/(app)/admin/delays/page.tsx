@@ -19,7 +19,7 @@ export default async function AdminDelaysPage() {
     supabase
       .from("profiles")
       .select(
-        "id, full_name, email, role, created_at, clock_in_by, clock_out_after, wednesday_clock_in_by"
+        "id, full_name, email, role, created_at, clock_in_by, clock_out_after, wednesday_clock_in_by, weekday_clock_in_by"
       )
       .order("created_at", { ascending: true }),
     supabase

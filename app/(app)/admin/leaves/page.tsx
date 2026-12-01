@@ -17,7 +17,7 @@ export default async function AdminLeavesPage() {
     supabase
       .from("profiles")
       .select(
-        "id, full_name, email, role, created_at, clock_in_by, clock_out_after, wednesday_clock_in_by, remote_ok, casual_total, sick_total, comp_off_total"
+        "id, full_name, email, role, created_at, clock_in_by, clock_out_after, wednesday_clock_in_by, weekday_clock_in_by, remote_ok, casual_total, sick_total, comp_off_total"
       )
       .order("created_at", { ascending: true }),
     supabase
@@ -26,7 +26,7 @@ export default async function AdminLeavesPage() {
       .order("created_at", { ascending: false }),
     supabase
       .from("attendance")
-      .select("user_id, work_date, status, status_reason"),
+      .select("user_id, work_date, status, status_reason, exclude_from_leave"),
   ]);
 
   return (

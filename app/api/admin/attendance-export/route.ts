@@ -27,14 +27,14 @@ export async function GET() {
     admin
       .from("profiles")
       .select(
-        "id, full_name, email, role, created_at, clock_in_by, clock_out_after, wednesday_clock_in_by, remote_ok, casual_total, sick_total, comp_off_total"
+        "id, full_name, email, role, created_at, clock_in_by, clock_out_after, wednesday_clock_in_by, weekday_clock_in_by, remote_ok, casual_total, sick_total, comp_off_total"
       )
       .eq("role", "employee")
       .order("full_name", { ascending: true }),
     admin
       .from("attendance")
       .select(
-        "id, user_id, work_date, clock_in, clock_out, status, status_reason, status_overridden, auto_clocked_out, created_at"
+        "id, user_id, work_date, clock_in, clock_out, status, status_reason, status_overridden, auto_clocked_out, exclude_from_leave, created_at"
       )
       .order("work_date", { ascending: true }),
     admin

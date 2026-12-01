@@ -4,11 +4,11 @@ import type { Profile } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 
 const profileFieldsWithLeave =
-  "id, full_name, email, role, created_at, clock_in_by, clock_out_after, wednesday_clock_in_by, remote_ok, casual_total, sick_total, comp_off_total" as const;
+  "id, full_name, email, role, created_at, clock_in_by, clock_out_after, wednesday_clock_in_by, weekday_clock_in_by, remote_ok, casual_total, sick_total, comp_off_total" as const;
 const profileFieldsWithRemote =
-  "id, full_name, email, role, created_at, clock_in_by, clock_out_after, wednesday_clock_in_by, remote_ok" as const;
+  "id, full_name, email, role, created_at, clock_in_by, clock_out_after, wednesday_clock_in_by, weekday_clock_in_by, remote_ok" as const;
 const profileFields =
-  "id, full_name, email, role, created_at, clock_in_by, clock_out_after, wednesday_clock_in_by" as const;
+  "id, full_name, email, role, created_at, clock_in_by, clock_out_after, wednesday_clock_in_by, weekday_clock_in_by" as const;
 
 function withLeaveDefaults(
   row: Omit<Profile, "remote_ok" | "casual_total" | "sick_total" | "comp_off_total"> &
