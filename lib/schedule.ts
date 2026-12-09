@@ -162,12 +162,12 @@ export function scheduleForNewEmployee(fullName: string, email: string) {
     };
   }
   if (haystack.includes("kinjal") || haystack.includes("kaushik")) {
-    // Mon, Tue, Sat 2:45 PM; Wed–Fri 3:45 PM; out at 7:00 PM.
+    // Mon–Thu 3:45 PM; Fri and Sat 2:45 PM; out at 7:00 PM.
     return {
-      clock_in_by: "14:45:00",
+      clock_in_by: "15:45:00",
       clock_out_after: "19:00:00",
       wednesday_clock_in_by: null,
-      weekday_clock_in_by: { "3": "15:45:00", "4": "15:45:00", "5": "15:45:00" },
+      weekday_clock_in_by: { "5": "14:45:00", "6": "14:45:00" },
     };
   }
   return {};

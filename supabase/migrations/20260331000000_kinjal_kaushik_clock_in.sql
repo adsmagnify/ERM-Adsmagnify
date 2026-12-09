@@ -1,6 +1,6 @@
--- Kinjal and Kaushik:
---   Mon, Tue, Sat: clock in by 2:45 PM IST.
---   Wed, Thu, Fri: clock in by 3:45 PM IST.
+-- Kinjal and Kaushik (updated again in 20261209000000_kinjal_kaushik_clock_in.sql):
+--   Mon–Thu: clock in by 3:45 PM IST.
+--   Fri, Sat: clock in by 2:45 PM IST.
 --   Clock out at or after 7:00 PM IST every working day.
 -- Late after the clock-in minute is a half day unless a delay notice covers it.
 -- Saturdays follow the company weekly-off rule (2nd and 4th Saturdays are working days).
@@ -169,16 +169,15 @@ create trigger protect_profile_schedule
   before update on public.profiles
   for each row execute function private.protect_profile_schedule();
 
--- Kinjal and Kaushik: 2:45 PM by default (Mon, Tue, Sat), 3:45 PM Wed–Fri, out at 7:00 PM.
+-- Kinjal and Kaushik: 3:45 PM Mon–Thu, 2:45 PM Fri and Sat, out at 7:00 PM.
 update public.profiles
 set
-  clock_in_by = time '14:45:00',
+  clock_in_by = time '15:45:00',
   clock_out_after = time '19:00:00',
   wednesday_clock_in_by = null,
   weekday_clock_in_by = jsonb_build_object(
-    '3', '15:45:00',
-    '4', '15:45:00',
-    '5', '15:45:00'
+    '5', '14:45:00',
+    '6', '14:45:00'
   )
 where full_name ilike '%kinjal%'
    or split_part(coalesce(email, ''), '@', 1) ilike '%kinjal%'
