@@ -161,6 +161,15 @@ export function scheduleForNewEmployee(fullName: string, email: string) {
       weekday_clock_in_by: null,
     };
   }
+  if (haystack.includes("khushi")) {
+    // 11:00 AM – 7:00 PM. Late after 11:00 is a half day, same as everyone else.
+    return {
+      clock_in_by: "11:00:00",
+      clock_out_after: "19:00:00",
+      wednesday_clock_in_by: null,
+      weekday_clock_in_by: null,
+    };
+  }
   if (haystack.includes("kinjal") || haystack.includes("kaushik")) {
     // Mon–Thu 3:45 PM; Fri and Sat 2:45 PM; out at 7:00 PM.
     return {
