@@ -1,6 +1,6 @@
-import { AdminLeaveBalanceForm } from "@/components/admin-leave-balance-form";
 import { AdminLeaveStatus } from "@/components/admin-leave-status";
 import { LeaveBalanceTable } from "@/components/leave-balance-table";
+import { PersonLink } from "@/components/person-link";
 import type { LeaveRequest, Profile } from "@/lib/database.types";
 import { LEAVE_KIND_COLORS, leaveTotalsFromProfile, leaveYear } from "@/lib/leave-balance";
 import { formatIstDateRange } from "@/lib/time";
@@ -50,16 +50,11 @@ export function AdminLeaves({
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 pb-20 pt-10 sm:px-10 lg:px-12">
-      <AdminLeaveBalanceForm
-        people={people}
-        leaves={leaves}
-        attendance={attendance}
-      />
-
       <section>
         <h2 className="font-heading text-xl font-medium">Leave requests</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Approve or reject casual and sick leave.
+          Approve or reject casual and sick leave. Open a person to see their
+          full leave record and set their balance.
         </p>
       </section>
 
@@ -77,7 +72,9 @@ export function AdminLeaves({
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <p className="font-heading truncate text-lg font-medium">
-                    {names[row.user_id] ?? "Employee"}
+                    <PersonLink userId={row.user_id}>
+                      {names[row.user_id] ?? "Employee"}
+                    </PersonLink>
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     <span
@@ -128,18 +125,27 @@ export function AdminLeaves({
                 (row) => row.user_id === person.id
               );
               return (
-                <LeaveBalanceTable
-                  key={person.id}
-                  leaves={theirLeaves}
-                  attendance={theirAttendance}
-                  totals={leaveTotalsFromProfile(person)}
-                  title={`${name} · ${year}`}
-                  description={
-                    person.email
-                      ? `${person.email}. Earlier half days count as 0.5 CL. This month’s half days are not deducted. Weekly offs are not counted.`
-                      : "Earlier half days count as 0.5 CL. This month’s half days are not deducted. Weekly offs are not counted."
-                  }
-                />
+                <div key={person.id} className="flex flex-col gap-3">
+                  <p className="px-1 text-sm">
+                    <PersonLink
+                      userId={person.id}
+                      className="font-medium text-foreground"
+                    >
+                      Open {name}’s profile
+                    </PersonLink>
+                  </p>
+                  <LeaveBalanceTable
+                    leaves={theirLeaves}
+                    attendance={theirAttendance}
+                    totals={leaveTotalsFromProfile(person)}
+                    title={`${name} · ${year}`}
+                    description={
+                      person.email
+                        ? `${person.email}. Earlier half days count as 0.5 CL. This month’s half days are not deducted. Weekly offs are not counted.`
+                        : "Earlier half days count as 0.5 CL. This month’s half days are not deducted. Weekly offs are not counted."
+                    }
+                  />
+                </div>
               );
             })}
           </div>

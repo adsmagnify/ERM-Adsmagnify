@@ -7,7 +7,7 @@ import { requireProfile } from "@/lib/require-profile";
 export const dynamic = "force-dynamic";
 
 export default async function AdminPeoplePage() {
-  const { supabase, user, isAdmin } = await requireProfile();
+  const { supabase, isAdmin } = await requireProfile();
 
   if (!isAdmin) {
     redirect("/");
@@ -28,7 +28,6 @@ export default async function AdminPeoplePage() {
     <main>
       <AdminPeople
         people={(people ?? []) as Profile[]}
-        currentUserId={user.id}
         office={office}
         currentIp={currentIp}
       />

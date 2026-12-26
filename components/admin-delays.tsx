@@ -1,3 +1,4 @@
+import { PersonLink } from "@/components/person-link";
 import type { DelayNotice, Profile } from "@/lib/database.types";
 import { formatIstDate, formatIstTime } from "@/lib/time";
 
@@ -38,7 +39,9 @@ export function AdminDelays({
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <p className="font-heading truncate text-lg font-medium">
-                    {names[row.user_id] ?? "Employee"}
+                    <PersonLink userId={row.user_id}>
+                      {names[row.user_id] ?? "Employee"}
+                    </PersonLink>
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {formatIstDate(row.work_date)}

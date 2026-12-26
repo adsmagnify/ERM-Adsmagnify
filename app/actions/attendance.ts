@@ -124,6 +124,7 @@ export async function clockIn(payload: ClockPayload = {}): Promise<ActionResult>
 
   revalidatePath("/");
   revalidatePath("/admin");
+  revalidatePath("/admin/people/[id]", "page");
   return {};
 }
 
@@ -176,5 +177,6 @@ export async function clockOut(payload: ClockPayload = {}): Promise<ActionResult
 
   revalidatePath("/");
   revalidatePath("/admin");
+  revalidatePath("/admin/people/[id]", "page");
   return {};
 }

@@ -6,6 +6,7 @@ import {
 } from "@/components/admin-month-calendar";
 import { ExportAttendanceButton } from "@/components/export-attendance-button";
 import { SendDailyReportButton } from "@/components/send-daily-report-button";
+import { PersonLink } from "@/components/person-link";
 import { StatusPill } from "@/components/status-pill";
 import { dayDisplayStatus, leaveOnDate } from "@/lib/attendance-display";
 import type { Attendance, DelayNotice, LeaveRequest, Profile } from "@/lib/database.types";
@@ -247,7 +248,9 @@ type TeamRow = {
 function PersonCell({ row }: { row: TeamRow }) {
   return (
     <div className="min-w-0">
-      <p className="font-heading truncate text-lg font-medium">{row.name}</p>
+      <p className="font-heading truncate text-lg font-medium">
+        <PersonLink userId={row.person.id}>{row.name}</PersonLink>
+      </p>
       <p className="mt-1 truncate text-sm text-muted-foreground">
         {row.person.email}
       </p>

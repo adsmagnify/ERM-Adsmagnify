@@ -134,6 +134,7 @@ export async function submitDelayNotice(
   revalidatePath("/delay");
   revalidatePath("/admin");
   revalidatePath("/admin/delays");
+  revalidatePath("/admin/people/[id]", "page");
 
   return { success: true };
 }

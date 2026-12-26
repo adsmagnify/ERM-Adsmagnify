@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { setEmployeeLeaveBalance } from "@/app/actions/admin-leave";
 import { Field, fieldInputClass, SubmitButton } from "@/components/form-field";
@@ -18,64 +19,30 @@ function formatCount(value: number) {
 }
 
 export function AdminLeaveBalanceForm({
-  people,
+  person,
   leaves,
   attendance,
 }: {
-  people: Profile[];
+  person: Profile;
   leaves: LeaveRequest[];
-  attendance: (LeaveAttendanceDay & { user_id: string })[];
+  attendance: LeaveAttendanceDay[];
 }) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const employees = useMemo(
-    () =>
-      people
-        .filter((person) => person.role === "employee")
-        .sort((a, b) =>
-          (a.full_name?.trim() || a.email || "").localeCompare(
-            b.full_name?.trim() || b.email || ""
-          )
-        ),
-    [people]
+  const remaining = leaveRemaining(
+    leaves,
+    leaveTotalsFromProfile(person),
+    attendance
   );
-  const [userId, setUserId] = useState(employees[0]?.id ?? "");
-
-  const selected = employees.find((person) => person.id === userId) ?? null;
-  const remaining = selected
-    ? leaveRemaining(
-        leaves.filter((row) => row.user_id === selected.id),
-        leaveTotalsFromProfile(selected),
-        attendance.filter((row) => row.user_id === selected.id)
-      )
-    : { Casual: 0, Sick: 0, "Comp Off": 0 };
 
   const [casual, setCasual] = useState(formatCount(remaining.Casual));
   const [sick, setSick] = useState(formatCount(remaining.Sick));
   const [compOff, setCompOff] = useState(formatCount(remaining["Comp Off"]));
   const [password, setPassword] = useState("");
 
-  function chooseEmployee(nextId: string) {
-    setUserId(nextId);
-    const person = employees.find((item) => item.id === nextId);
-    if (!person) return;
-    const next = leaveRemaining(
-      leaves.filter((row) => row.user_id === person.id),
-      leaveTotalsFromProfile(person),
-      attendance.filter((row) => row.user_id === person.id)
-    );
-    setCasual(formatCount(next.Casual));
-    setSick(formatCount(next.Sick));
-    setCompOff(formatCount(next["Comp Off"]));
-  }
-
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-
-    if (!userId) {
-      toast.error("Choose an employee.");
-      return;
-    }
 
     if (!password) {
       toast.error("Enter your password to confirm this change.");
@@ -90,6 +57,7 @@ export function AdminLeaveBalanceForm({
         return;
       }
       toast.success("Leave balance saved.");
+      router.refresh();
     });
   }
 
@@ -104,28 +72,7 @@ export function AdminLeaveBalanceForm({
         An admin login alone cannot change these counts.
       </p>
 
-      <div className="mt-6">
-        <Field label="Employee" htmlFor="user_id">
-          <select
-            id="user_id"
-            name="user_id"
-            required
-            value={userId}
-            onChange={(event) => chooseEmployee(event.target.value)}
-            className={fieldInputClass}
-          >
-            {employees.length === 0 ? (
-              <option value="">No employees yet</option>
-            ) : (
-              employees.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {person.full_name?.trim() || person.email || "Employee"}
-                </option>
-              ))
-            )}
-          </select>
-        </Field>
-      </div>
+      <input type="hidden" name="user_id" value={person.id} />
 
       <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3">
         <Field label={`Casual (${LEAVE_KIND_SHORT.Casual}) now`} htmlFor="casual">
@@ -195,10 +142,7 @@ export function AdminLeaveBalanceForm({
         </Field>
       </div>
 
-      <SubmitButton
-        disabled={pending || employees.length === 0}
-        className="mt-5 w-full sm:w-auto"
-      >
+      <SubmitButton disabled={pending} className="mt-5 w-full sm:w-auto">
         {pending ? "Saving…" : "Save balance"}
       </SubmitButton>
     </form>

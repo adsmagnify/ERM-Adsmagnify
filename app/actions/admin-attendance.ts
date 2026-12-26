@@ -74,5 +74,6 @@ export async function setAttendanceStatus(
 
   revalidatePath("/admin");
   revalidatePath("/");
+  revalidatePath("/admin/people/[id]", "page");
   return {};
 }

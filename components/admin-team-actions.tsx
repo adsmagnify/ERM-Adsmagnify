@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { deleteEmployee } from "@/app/actions/employees";
 import { setProfileRemote, setProfileRole } from "@/app/actions/roles";
@@ -87,10 +88,13 @@ export function RemoteSwitch({
 export function RemoveEmployee({
   userId,
   name,
+  redirectTo,
 }: {
   userId: string;
   name: string;
+  redirectTo?: string;
 }) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   function onRemove() {
@@ -101,7 +105,11 @@ export function RemoveEmployee({
 
     startTransition(async () => {
       const result = await deleteEmployee(userId);
-      if (result.error) toast.error(result.error);
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+      if (redirectTo) router.push(redirectTo);
     });
   }
 

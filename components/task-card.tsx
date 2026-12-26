@@ -1,10 +1,12 @@
 "use client";
 
 import { useTransition } from "react";
+import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteTask, moveTask } from "@/app/actions/tasks";
 import type { Task, TaskStatus } from "@/lib/database.types";
+import { personProfileHref } from "@/lib/person";
 import { formatIstDate, todayIstDate } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
@@ -71,7 +73,14 @@ export function TaskCard({
               {task.title}
             </h3>
             {ownerName ? (
-              <p className="mt-1 text-sm text-muted-foreground">{ownerName}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                <Link
+                  href={personProfileHref(task.user_id)}
+                  className="underline-offset-4 hover:underline"
+                >
+                  {ownerName}
+                </Link>
+              </p>
             ) : null}
             <p
               className={cn(

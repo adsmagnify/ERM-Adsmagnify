@@ -1,13 +1,16 @@
 "use server";
 
-import { createClient as createVerifierClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
+import { verifyAdminPassword } from "@/lib/admin-verify";
 import { getAuthUserId } from "@/lib/auth-user";
 import type { LeaveRequest, LeaveStatus } from "@/lib/database.types";
-import { leaveUsed, type LeaveAttendanceDay } from "@/lib/leave-balance";
+import {
+  leaveUsed,
+  parseLeaveCount,
+  type LeaveAttendanceDay,
+} from "@/lib/leave-balance";
 import { sendLeaveEmail } from "@/lib/smtp";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
 export type AdminLeaveActionState = {
@@ -18,14 +21,6 @@ export type AdminLeaveActionState = {
 const statuses: LeaveStatus[] = ["Pending", "Approved", "Rejected"];
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function parseLeaveCount(value: string) {
-  if (!/^\d+(\.\d+)?$/.test(value)) return null;
-  const amount = Number(value);
-  if (!Number.isFinite(amount) || amount < 0 || amount > 365) return null;
-  if (Math.round(amount * 2) !== amount * 2) return null;
-  return amount;
-}
 
 function formString(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -52,40 +47,6 @@ async function requireAdminActor(): Promise<
   }
 
   return { actorId };
-}
-
-async function verifyAdminPassword(actorId: string, password: string) {
-  if (!password) {
-    return { error: "Enter your password to confirm this change." };
-  }
-
-  const admin = createAdminClient();
-  const { data: actor } = await admin
-    .from("profiles")
-    .select("email")
-    .eq("id", actorId)
-    .maybeSingle();
-
-  const email = actor?.email?.trim();
-  if (!email) {
-    return { error: "Could not verify this admin account." };
-  }
-
-  const { url, key } = requireSupabaseEnv();
-  const verifier = createVerifierClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data, error } = await verifier.auth.signInWithPassword({
-    email,
-    password,
-  });
-
-  if (error || data.user?.id !== actorId) {
-    return { error: "Password is incorrect." };
-  }
-
-  await verifier.auth.signOut();
-  return {};
 }
 
 export async function setEmployeeLeaveBalance(
@@ -166,6 +127,8 @@ export async function setEmployeeLeaveBalance(
   revalidatePath("/leaves");
   revalidatePath("/admin/leaves");
   revalidatePath("/admin");
+  revalidatePath("/admin/people");
+  revalidatePath("/admin/people/[id]", "page");
   return { success: true };
 }
 
@@ -242,5 +205,7 @@ export async function setLeaveStatus(leaveId: string, status: LeaveStatus) {
   revalidatePath("/admin/leaves");
   revalidatePath("/admin");
   revalidatePath("/");
+  revalidatePath("/admin/people");
+  revalidatePath("/admin/people/[id]", "page");
   return {};
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { PersonLink } from "@/components/person-link";
 import { TaskBoard } from "@/components/task-board";
 import type { Profile, Task } from "@/lib/database.types";
 import { todayIstDate } from "@/lib/time";
@@ -76,6 +77,14 @@ export function AdminTaskBoard({
             </FilterChip>
           ))}
         </div>
+      ) : null}
+
+      {personId !== "all" ? (
+        <p className="text-sm">
+          <PersonLink userId={personId} className="font-medium text-foreground">
+            Open {names[personId]}’s profile
+          </PersonLink>
+        </p>
       ) : null}
 
       <TaskBoard tasks={filtered} namesByUserId={names} />

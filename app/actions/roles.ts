@@ -51,6 +51,7 @@ export async function setProfileRole(targetUserId: string, role: UserRole) {
 
   revalidatePath("/admin");
   revalidatePath("/admin/people");
+  revalidatePath("/admin/people/[id]", "page");
   return {};
 }
 
@@ -89,6 +90,7 @@ export async function setProfileRemote(targetUserId: string, remoteOk: boolean) 
 
   revalidatePath("/admin");
   revalidatePath("/admin/people");
+  revalidatePath("/admin/people/[id]", "page");
   revalidatePath("/");
   return {};
 }

@@ -63,6 +63,7 @@ export async function createTask(
   }
 
   revalidatePath("/tasks");
+  revalidatePath("/admin/people/[id]", "page");
   return { success: true };
 }
 
@@ -82,6 +83,7 @@ export async function moveTask(taskId: string, status: TaskStatus) {
   }
 
   revalidatePath("/tasks");
+  revalidatePath("/admin/people/[id]", "page");
   return {};
 }
 
@@ -94,5 +96,6 @@ export async function deleteTask(taskId: string) {
   }
 
   revalidatePath("/tasks");
+  revalidatePath("/admin/people/[id]", "page");
   return {};
 }

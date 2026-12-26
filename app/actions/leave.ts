@@ -122,5 +122,6 @@ export async function requestLeave(
   revalidatePath("/leaves");
   revalidatePath("/admin/leaves");
   revalidatePath("/admin");
+  revalidatePath("/admin/people/[id]", "page");
   return { success: true };
 }

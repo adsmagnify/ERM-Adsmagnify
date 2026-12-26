@@ -1,12 +1,9 @@
-import {
-  RemoteSwitch,
-  RemoveEmployee,
-  RoleSwitch,
-} from "@/components/admin-team-actions";
+import Link from "next/link";
 import { CreateEmployeeForm } from "@/components/create-employee-form";
 import { OfficeNetworkCard } from "@/components/office-network-card";
 import type { Profile } from "@/lib/database.types";
 import type { OfficeSettings } from "@/lib/office";
+import { personName, personProfileHref } from "@/lib/person";
 import {
   isDefaultSchedule,
   scheduleFromProfile,
@@ -15,12 +12,10 @@ import {
 
 export function AdminPeople({
   people,
-  currentUserId,
   office,
   currentIp,
 }: {
   people: Profile[];
-  currentUserId: string;
   office: OfficeSettings | null;
   currentIp: string | null;
 }) {
@@ -29,8 +24,8 @@ export function AdminPeople({
       <section>
         <h2 className="font-heading text-xl font-medium">Logins</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Create accounts and set who is an admin. This is separate from today’s
-          attendance.
+          Create accounts, then open a person to see their attendance, leave,
+          tasks, and account.
         </p>
       </section>
 
@@ -41,52 +36,43 @@ export function AdminPeople({
       <section>
         <h2 className="font-heading text-xl font-medium">Everyone</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          {people.length} {people.length === 1 ? "person" : "people"}
+          {people.length} {people.length === 1 ? "person" : "people"}. Open a
+          profile to see all of their information.
         </p>
         <ul className="mt-6 flex flex-col gap-3">
           {people.map((person) => {
-            const name =
-              person.full_name?.trim() || person.email || "Employee";
+            const name = personName(person);
             const schedule = scheduleFromProfile(person);
             return (
-              <li
-                key={person.id}
-                className="rounded-[20px] border border-border bg-white px-5 py-5 sm:px-6"
-              >
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="font-heading truncate text-lg font-medium">
-                      {name}
-                    </p>
-                    <p className="mt-1 truncate text-sm text-muted-foreground">
-                      {person.email}
-                    </p>
-                    {person.role === "employee" ? (
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {isDefaultSchedule(schedule)
-                          ? "10:45 AM – 7:00 PM"
-                          : scheduleSummary(schedule)}
-                        {person.remote_ok ? " · Work from home" : ""}
+              <li key={person.id}>
+                <Link
+                  href={personProfileHref(person.id)}
+                  className="block rounded-[20px] border border-border bg-white px-5 py-5 transition-colors hover:border-foreground/20 sm:px-6"
+                >
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="font-heading truncate text-lg font-medium">
+                        {name}
                       </p>
-                    ) : null}
+                      <p className="mt-1 truncate text-sm text-muted-foreground">
+                        {person.email}
+                      </p>
+                      {person.role === "employee" ? (
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          {isDefaultSchedule(schedule)
+                            ? "10:45 AM – 7:00 PM"
+                            : scheduleSummary(schedule)}
+                          {person.remote_ok ? " · Work from home" : ""}
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          Admin
+                        </p>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">Open profile</p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <RoleSwitch
-                      userId={person.id}
-                      role={person.role}
-                      isSelf={person.id === currentUserId}
-                    />
-                    {person.role === "employee" ? (
-                      <RemoteSwitch
-                        userId={person.id}
-                        remoteOk={Boolean(person.remote_ok)}
-                      />
-                    ) : null}
-                    {person.id !== currentUserId ? (
-                      <RemoveEmployee userId={person.id} name={name} />
-                    ) : null}
-                  </div>
-                </div>
+                </Link>
               </li>
             );
           })}

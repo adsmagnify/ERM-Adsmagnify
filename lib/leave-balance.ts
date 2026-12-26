@@ -57,6 +57,15 @@ export function leaveMonth(isoDate = todayIstDate()) {
   return isoDate.slice(0, 7);
 }
 
+/** Whole days or half days, from 0 to 365. */
+export function parseLeaveCount(value: string) {
+  if (!/^\d+(\.\d+)?$/.test(value)) return null;
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0 || amount > 365) return null;
+  if (Math.round(amount * 2) !== amount * 2) return null;
+  return amount;
+}
+
 export function leaveTotalsFromProfile(profile?: {
   casual_total?: number | null;
   sick_total?: number | null;
