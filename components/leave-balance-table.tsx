@@ -2,8 +2,10 @@ import type { LeaveRequest } from "@/lib/database.types";
 import { cn } from "@/lib/utils";
 import {
   countHalfDayLeave,
+  halfDaysForReview,
   LEAVE_KIND_COLORS,
   leaveBalance,
+  leaveMonth,
   leaveTotalsFromProfile,
   leaveUsageEntries,
   leaveYear,
@@ -38,14 +40,16 @@ export function LeaveBalanceTable({
   attendance?: LeaveAttendanceDay[];
 }) {
   const year = leaveYear();
+  const month = leaveMonth();
   const allotment = totals ?? leaveTotalsFromProfile(null);
   const rows = leaveBalance(
     leaves,
     allotment,
     year,
-    countHalfDayLeave(attendance, year)
+    countHalfDayLeave(attendance, year, month)
   );
-  const usage = leaveUsageEntries(leaves, attendance, year);
+  const usage = leaveUsageEntries(leaves, attendance, year, month);
+  const halfDays = halfDaysForReview(attendance, month);
   const summary = rows.reduce(
     (acc, row) => ({
       total: acc.total + row.total,
@@ -63,7 +67,7 @@ export function LeaveBalanceTable({
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
         {description ??
-          "Used days update when an admin approves a request. Half days count as 0.5 casual leave. Weekly offs are not counted."}
+          "Used days update when an admin approves a request. Half days before this month count as 0.5 casual leave. This month’s half days are not deducted. The accountant decides those from the Excel sheet. Weekly offs are not counted."}
       </p>
 
       <div className="mt-5 overflow-x-auto">
@@ -127,7 +131,7 @@ export function LeaveBalanceTable({
       <div className="mt-8">
         <h3 className="font-heading text-base font-semibold">Where it came from</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          Each approved leave and each half day that counted toward the balance.
+          Each approved leave and each earlier half day that counted toward the balance.
         </p>
 
         {usage.length === 0 ? (
@@ -179,6 +183,35 @@ export function LeaveBalanceTable({
           </ul>
         )}
       </div>
+
+      {halfDays.length > 0 ? (
+        <div className="mt-8">
+          <h3 className="font-heading text-base font-semibold">
+            Half days this month
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            These half days are not deducted from leave. The accountant decides
+            from the Excel sheet whether to deduct 0.5 casual leave.
+          </p>
+          <ul className="mt-4 divide-y divide-border rounded-2xl border border-border">
+            {halfDays.map((row) => (
+              <li
+                key={row.work_date}
+                className="flex flex-col gap-1 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <span className="text-sm font-medium text-foreground">
+                  {formatIstDate(row.work_date)}
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  {row.status_reason
+                    ? `Half day · ${row.status_reason}`
+                    : "Half day"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }

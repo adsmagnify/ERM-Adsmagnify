@@ -10,10 +10,12 @@ import type {
 import { holidayName, isCompanyHoliday, type HolidayMap } from "@/lib/holidays";
 import {
   countHalfDayLeave,
+  halfDaysForReview,
   LEAVE_KIND_COLORS,
   LEAVE_KIND_SHORT,
   LEAVE_KINDS,
   leaveBalance,
+  leaveMonth,
   leaveTotalsFromProfile,
   leaveYear,
   workingDaysBetween,
@@ -172,6 +174,11 @@ export async function attendanceWorkbookBuffer(
     leaves,
     recovered.attendance
   );
+  addHalfDaysSheet(
+    workbook,
+    recovered.people.filter((person) => !recovered.recoveredUserIds.has(person.id)),
+    recovered.attendance
+  );
   addLegendSheet(workbook);
 
   return workbook.xlsx.writeBuffer();
@@ -311,7 +318,10 @@ function addLegendSheet(workbook: ExcelJS.Workbook) {
 
   const items: { status: Exclude<ExportStatus, "">; note: string }[] = [
     { status: "Full day", note: "Clocked in and completed the day." },
-    { status: "Half day", note: "Late, left early, or marked half day." },
+    {
+      status: "Half day",
+      note: "Late, left early, or marked half day. Before this month, each half day counts as 0.5 casual leave. This month, half days are not deducted. The accountant decides whether to deduct 0.5 casual leave.",
+    },
     { status: "Leave", note: "Approved leave (casual, sick, or comp off)." },
     {
       status: "Forgot",
@@ -626,7 +636,7 @@ function addLeavesSheet(
     size: 14,
   };
   sheet.getCell(balanceTitleRow + 1, 1).value =
-    "Half days count as 0.5 casual leave (CL).";
+    "Half days before this month count as 0.5 casual leave (CL). This month’s half days are not deducted. See the Half days sheet. The accountant decides whether to deduct those.";
   sheet.getCell(balanceTitleRow + 1, 1).font = {
     name: "Calibri",
     size: 10,
@@ -689,6 +699,92 @@ function addLeavesSheet(
   });
 
   sheet.views = [{ state: "frozen", ySplit: 2 }];
+}
+
+function addHalfDaysSheet(
+  workbook: ExcelJS.Workbook,
+  people: Profile[],
+  attendance: ExportAttendance[]
+) {
+  const sheet = workbook.addWorksheet("Half days");
+  const month = leaveMonth();
+  const employees = people
+    .filter((person) => person.role === "employee")
+    .sort((a, b) =>
+      (a.full_name?.trim() || a.email || "").localeCompare(
+        b.full_name?.trim() || b.email || ""
+      )
+    );
+
+  sheet.getColumn(1).width = 22;
+  sheet.getColumn(2).width = 18;
+  sheet.getColumn(3).width = 16;
+  sheet.getColumn(4).width = 14;
+  sheet.getColumn(5).width = 14;
+  sheet.getColumn(6).width = 20;
+  sheet.getColumn(7).width = 28;
+
+  sheet.mergeCells("A1:G1");
+  sheet.getCell("A1").value = `Half days for accountant · ${month}`;
+  sheet.getCell("A1").font = { bold: true, name: "Calibri", size: 14 };
+
+  sheet.mergeCells("A2:G2");
+  sheet.getCell("A2").value =
+    "This month’s half days are not deducted from leave. Deduct 0.5 casual leave only if the accountant decides to. Earlier half days already count in the leave balance.";
+  sheet.getCell("A2").font = {
+    name: "Calibri",
+    size: 10,
+    italic: true,
+    color: { argb: "FF6B6B6B" },
+  };
+
+  [
+    "Employee",
+    "Date",
+    "Reason",
+    "Clock in",
+    "Clock out",
+    "Suggested",
+    "Accountant decision",
+  ].forEach((header, index) => {
+    const cell = sheet.getCell(3, index + 1);
+    cell.value = header;
+    cell.font = { bold: true, name: "Calibri", size: 11 };
+  });
+
+  const halfDayRows = employees.flatMap((person) =>
+    halfDaysForReview(
+      attendance.filter((item) => item.user_id === person.id),
+      month
+    ).map((row) => ({ person, row }))
+  );
+
+  if (halfDayRows.length === 0) {
+    sheet.getCell(4, 1).value = "No half days this month.";
+    sheet.getCell(4, 1).font = { name: "Calibri", size: 11, italic: true };
+  } else {
+    halfDayRows.forEach(({ person, row }, index) => {
+      const excelRow = 4 + index;
+      const values = [
+        person.full_name?.trim() || person.email || "Employee",
+        formatIstDate(row.work_date, { weekday: "short", month: "short" }),
+        row.status_reason?.trim() || "Half day",
+        formatIstTime(row.clock_in ?? null),
+        formatIstTime(row.clock_out ?? null),
+        "0.5 CL if deducted",
+        "",
+      ];
+      values.forEach((value, col) => {
+        const cell = sheet.getCell(excelRow, col + 1);
+        cell.value = value;
+        cell.font = { name: "Calibri", size: 11 };
+        cell.alignment = { vertical: "middle" };
+      });
+      paintStatus(sheet.getCell(excelRow, 3), "Half day");
+    });
+  }
+
+  sheet.views = [{ state: "frozen", ySplit: 3 }];
 }
 
 function paintLeaveKind(cell: ExcelJS.Cell, kind: LeaveKind, size = 11) {

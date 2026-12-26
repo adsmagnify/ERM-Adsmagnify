@@ -52,6 +52,11 @@ export function leaveYear(isoDate = todayIstDate()) {
   return Number(isoDate.slice(0, 4));
 }
 
+/** Current leave month as YYYY-MM, in IST. */
+export function leaveMonth(isoDate = todayIstDate()) {
+  return isoDate.slice(0, 7);
+}
+
 export function leaveTotalsFromProfile(profile?: {
   casual_total?: number | null;
   sick_total?: number | null;
@@ -94,8 +99,12 @@ export type LeaveAttendanceDay = {
   exclude_from_leave?: boolean | null;
 };
 
+function isHalfDay(row: LeaveAttendanceDay) {
+  return row.status === "Half day";
+}
+
 function chargedHalfDay(row: LeaveAttendanceDay) {
-  return row.status === "Half day" && !row.exclude_from_leave;
+  return isHalfDay(row) && !row.exclude_from_leave;
 }
 
 export type LeaveUsageEntry = {
@@ -108,24 +117,39 @@ export type LeaveUsageEntry = {
   sortDate: string;
 };
 
-/** Each attendance half day counts as 0.5 casual leave. */
+/** Half days before this month still count as 0.5 casual leave. */
 export function countHalfDayLeave(
   attendance: LeaveAttendanceDay[],
-  year = leaveYear()
+  year = leaveYear(),
+  month = leaveMonth()
 ) {
-  const prefix = `${year}-`;
+  const yearPrefix = `${year}-`;
   return (
     attendance.filter(
-      (row) => chargedHalfDay(row) && row.work_date.startsWith(prefix)
+      (row) =>
+        chargedHalfDay(row) &&
+        row.work_date.startsWith(yearPrefix) &&
+        !row.work_date.startsWith(month)
     ).length * 0.5
   );
+}
+
+/** This month's half days. Listed for the accountant and not deducted. */
+export function halfDaysForReview<T extends LeaveAttendanceDay>(
+  attendance: T[],
+  month = leaveMonth()
+) {
+  return attendance
+    .filter((row) => isHalfDay(row) && row.work_date.startsWith(month))
+    .sort((a, b) => a.work_date.localeCompare(b.work_date));
 }
 
 /** Line items that make up used and pending leave for the year. */
 export function leaveUsageEntries(
   leaves: LeaveRequest[],
   attendance: LeaveAttendanceDay[] = [],
-  year = leaveYear()
+  year = leaveYear(),
+  month = leaveMonth()
 ): LeaveUsageEntry[] {
   const yearStart = `${year}-01-01`;
   const yearEnd = `${year}-12-31`;
@@ -152,6 +176,7 @@ export function leaveUsageEntries(
   for (const row of attendance) {
     if (!chargedHalfDay(row)) continue;
     if (row.work_date < yearStart || row.work_date > yearEnd) continue;
+    if (row.work_date.startsWith(month)) continue;
     entries.push({
       id: `half-${row.work_date}`,
       kind: "Casual",
@@ -203,4 +228,45 @@ export function leaveBalance(
       remaining: Math.max(0, total - used),
     };
   });
+}
+
+/** Leaves still available now, after approved leave and earlier half days. */
+export function leaveRemaining(
+  leaves: LeaveRequest[],
+  totals: LeaveTotals = EMPTY_LEAVE_TOTALS,
+  attendance: LeaveAttendanceDay[] = [],
+  year = leaveYear(),
+  month = leaveMonth()
+): LeaveTotals {
+  const rows = leaveBalance(
+    leaves,
+    totals,
+    year,
+    countHalfDayLeave(attendance, year, month)
+  );
+  return {
+    Casual: rows.find((row) => row.kind === "Casual")?.remaining ?? 0,
+    Sick: rows.find((row) => row.kind === "Sick")?.remaining ?? 0,
+    "Comp Off": rows.find((row) => row.kind === "Comp Off")?.remaining ?? 0,
+  };
+}
+
+/** Used leave this year, including earlier half days counted as casual leave. */
+export function leaveUsed(
+  leaves: LeaveRequest[],
+  attendance: LeaveAttendanceDay[] = [],
+  year = leaveYear(),
+  month = leaveMonth()
+): LeaveTotals {
+  const rows = leaveBalance(
+    leaves,
+    EMPTY_LEAVE_TOTALS,
+    year,
+    countHalfDayLeave(attendance, year, month)
+  );
+  return {
+    Casual: rows.find((row) => row.kind === "Casual")?.used ?? 0,
+    Sick: rows.find((row) => row.kind === "Sick")?.used ?? 0,
+    "Comp Off": rows.find((row) => row.kind === "Comp Off")?.used ?? 0,
+  };
 }

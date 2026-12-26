@@ -1,3 +1,4 @@
+import { AdminLeaveBalanceForm } from "@/components/admin-leave-balance-form";
 import { AdminLeaveStatus } from "@/components/admin-leave-status";
 import { LeaveBalanceTable } from "@/components/leave-balance-table";
 import type { LeaveRequest, Profile } from "@/lib/database.types";
@@ -49,6 +50,12 @@ export function AdminLeaves({
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 pb-20 pt-10 sm:px-10 lg:px-12">
+      <AdminLeaveBalanceForm
+        people={people}
+        leaves={leaves}
+        attendance={attendance}
+      />
+
       <section>
         <h2 className="font-heading text-xl font-medium">Leave requests</h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -99,7 +106,9 @@ export function AdminLeaves({
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Total, used, pending, and remaining for each employee. Half days
-            count as 0.5 casual leave. Used updates when you approve a request.
+            before this month count as 0.5 casual leave. This month’s half days
+            are not deducted. The accountant decides those from the Excel sheet.
+            Used updates when you approve a request.
           </p>
         </div>
 
@@ -127,8 +136,8 @@ export function AdminLeaves({
                   title={`${name} · ${year}`}
                   description={
                     person.email
-                      ? `${person.email}. Half days count as 0.5 CL. Weekly offs are not counted.`
-                      : "Half days count as 0.5 CL. Weekly offs are not counted."
+                      ? `${person.email}. Earlier half days count as 0.5 CL. This month’s half days are not deducted. Weekly offs are not counted.`
+                      : "Earlier half days count as 0.5 CL. This month’s half days are not deducted. Weekly offs are not counted."
                   }
                 />
               );
